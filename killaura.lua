@@ -1,37 +1,30 @@
---// Services
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local lp = Players.LocalPlayer
-
---// Remote
-local ToolDamage = ReplicatedStorage:WaitForChild("RemoteEvents"):WaitForChild("ToolDamageObject")
-
---// OrionLib UI
+-- // Simple Kill Aura with menu
 local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/shlexware/Orion/main/source"))()
 
-local Window = OrionLib:MakeWindow({Name = "Kill Aura Hub", HidePremium = false, SaveConfig = true, ConfigFolder = "KillAuraHub"})
+local Window = OrionLib:MakeWindow({Name = "Kill Aura Hub", HidePremium = false, SaveConfig = true, ConfigFolder = "Killaura"})
 
---// Variables
-local KillAura = false
-local Range = 50
-local TargetMode = "All"
+local enabled = false
+local range = 50
 
---// Tabs
-local Tab = Window:MakeTab({Name = "Main", Icon = "rbxassetid://4483345998", PremiumOnly = false})
+-- Tab chính
+local Tab = Window:MakeTab({
+    Name = "Kill Aura",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
 
---// Kill Aura Toggle
+-- Toggle bật/tắt
 Tab:AddToggle({
     Name = "Kill Aura",
     Default = false,
     Callback = function(v)
-        KillAura = v
-    end    
+        enabled = v
+    end
 })
 
---// Range Slider
+-- Slider chỉnh khoảng cách
 Tab:AddSlider({
-    Name = "Kill Aura Range",
+    Name = "Range",
     Min = 10,
     Max = 300,
     Default = 50,
@@ -39,38 +32,30 @@ Tab:AddSlider({
     Increment = 10,
     ValueName = "studs",
     Callback = function(v)
-        Range = v
+        range = v
     end    
 })
 
---// Target Mode Dropdown
-Tab:AddDropdown({
-    Name = "Kill Aura Targets",
-    Default = "All",
-    Options = {"All", "Near"},
-    Callback = function(v)
-        TargetMode = v
-    end    
-})
+-- Hàm tấn công
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ToolDamage = ReplicatedStorage:WaitForChild("RemoteEvents"):WaitForChild("ToolDamageObject")
+local player = game.Players.LocalPlayer
 
---// Kill Aura Logic
-RunService.RenderStepped:Connect(function()
-    if not KillAura then return end
-
-    local tool = lp.Character and lp.Character:FindFirstChildOfClass("Tool")
-    if not tool then return end
-
-    for _, mob in pairs(workspace.Characters:GetChildren()) do
-        if mob:FindFirstChild("Humanoid") and mob.Humanoid.Health > 0 and mob:FindFirstChild("HumanoidRootPart") then
-            local dist = (mob.HumanoidRootPart.Position - lp.Character.HumanoidRootPart.Position).Magnitude
-            if TargetMode == "All" or dist <= Range then
-                local args = {
-                    mob,
-                    tool,
-                    "1_1810667138",
-                    mob.HumanoidRootPart.CFrame
-                }
-                ToolDamage:InvokeServer(unpack(args))
+game:GetService("RunService").RenderStepped:Connect(function()
+    if enabled then
+        for _, mob in pairs(workspace.Characters:GetChildren()) do
+            if mob:FindFirstChild("Humanoid") and mob.Humanoid.Health > 0 then
+                local hrp = mob:FindFirstChild("HumanoidRootPart")
+                local tool = player.Character and player.Character:FindFirstChildWhichIsA("Tool")
+                if hrp and tool and (hrp.Position - player.Character.HumanoidRootPart.Position).Magnitude <= range then
+                    local args = {
+                        mob,
+                        tool,
+                        "1_1810667138",
+                        hrp.CFrame
+                    }
+                    ToolDamage:InvokeServer(unpack(args))
+                end
             end
         end
     end
